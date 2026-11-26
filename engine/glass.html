@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Mont;src:url(fonts/Montserrat-Black.ttf);font-weight:900}
+@font-face{font-family:Mont;src:url(fonts/Montserrat-SemiBold.ttf);font-weight:600}
+html,body{margin:0;background:#000}
+#st{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Mont;font-weight:600;color:#fff;background:#000}
+.abs,img.l,canvas.l{position:absolute;left:0;top:0}
+#world{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:600px 900px;will-change:transform,filter}
+.glass{position:absolute;border-radius:48px;background:linear-gradient(135deg,rgba(255,255,255,.24),rgba(255,255,255,.07) 55%,rgba(255,255,255,.13)),rgba(16,18,40,.30);-webkit-backdrop-filter:blur(30px) saturate(1.35);backdrop-filter:blur(30px) saturate(1.35);border:2px solid rgba(255,255,255,.5);box-shadow:0 34px 90px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.65),inset 0 -2px 0 rgba(255,255,255,.12);overflow:hidden;transform-origin:center}
+.sheen{position:absolute;top:-40%;left:-60%;width:38%;height:180%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.42),rgba(255,255,255,0));transform:rotate(18deg)}
+.tile{position:absolute;border-radius:30px;background:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,.1));border:1.5px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center}
+.eye{font-size:24px;letter-spacing:.3em;color:rgba(255,255,255,.78)}
+.h1{font-weight:900;font-size:54px;line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.acc{color:#8ff5c9}
+.sil{position:absolute;left:0;top:0;width:1080px;height:1920px;-webkit-mask-size:1080px 1920px;mask-size:1080px 1920px;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+</style></head><body><div id="st"><div id="world">
+ <img class="l" id="bg" width="1080" height="1920">
+ <canvas class="l" id="grid" width="1080" height="1920"></canvas>
+ <div class="glass" id="card" style="left:70px;top:250px;width:940px;height:420px">
+  <div class="sheen" id="sh1"></div><div class="abs eye" style="left:48px;top:40px">SETTINGS &nbsp;·&nbsp; GAMEPLAY</div>
+  <div class="abs" id="vA" style="left:0;top:0;width:940px;height:420px">
+   <div class="tile" style="left:48px;top:104px;width:132px;height:132px"><svg width="92" height="92" viewBox="0 0 100 100" id="helmA"></svg></div>
+   <div class="abs h1" style="left:212px;top:108px">Auto-Equip<br>Helmet</div>
+   <div class="abs" id="tg" style="left:716px;top:128px;width:176px;height:92px;border-radius:46px;border:2px solid rgba(255,255,255,.55)"><div id="kn" class="abs" style="top:9px;width:70px;height:70px;border-radius:50%;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)"></div></div>
+   <div class="abs" id="stA" style="left:716px;top:232px;width:176px;text-align:center;font-weight:900;font-size:29px;letter-spacing:.14em"></div>
+  </div>
+  <div class="abs" id="vB" style="left:0;top:0;width:940px;height:420px">
+   <div class="abs h1" style="left:48px;top:96px;font-size:46px">Bina iske: <span style="color:#ffb37a">har ride pe</span></div><div id="taps"></div>
+   <div class="abs h1" id="cnt" style="left:716px;top:176px;width:180px;text-align:center;font-size:96px;color:#ffb37a"></div>
+  </div>
+  <div class="abs" id="vC" style="left:0;top:0;width:940px;height:420px">
+   <svg class="abs" style="left:40px;top:84px" width="330" height="250" viewBox="0 0 330 250" id="bike"></svg>
+   <div class="abs h1" style="left:560px;top:108px;font-size:50px;width:340px">Bike pe<br>baitho</div>
+   <div class="abs" id="okb" style="left:560px;top:238px;padding:12px 30px;border-radius:999px;background:linear-gradient(90deg,#34d399,#8ff5c9);color:#063b2a;font-weight:900;font-size:34px;letter-spacing:.06em;box-shadow:0 10px 30px rgba(52,211,153,.45)">HELMET ON ✓</div>
+  </div>
+ </div>
+ <div class="glass" id="imp" style="left:640px;top:184px;width:372px;height:92px;border-radius:46px;background:linear-gradient(135deg,rgba(255,196,84,.62),rgba(255,140,60,.34));border-color:rgba(255,224,160,.9)"><div class="abs" style="left:0;top:0;width:372px;height:92px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:38px;letter-spacing:.12em;text-shadow:0 2px 12px rgba(120,50,0,.5)">★ IMPORTANT</div></div>
+ <div id="pwrap" class="abs" style="width:1080px;height:1920px;transform-origin:600px 1000px">
+  <div id="bub" class="abs" style="left:262px;top:562px;width:676px;height:676px;border-radius:50%;box-sizing:border-box;opacity:0;border:5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.10);box-shadow:0 0 60px rgba(120,190,255,.45),inset 0 0 40px rgba(255,255,255,.12)"></div><div id="pin" class="abs" style="width:1080px;height:1920px"><div class="sil" id="ecC" style="background:#19e0ff"></div><div class="sil" id="ecM" style="background:#ff3fd0"></div>
+  <img class="l" id="per" width="1080" height="1920">
+  <div class="sil" id="hl"></div>
+ </div></div>
+ <canvas class="l" id="sp" width="1080" height="1920"></canvas>
+ <div class="glass" id="capb" style="left:90px;top:1480px;width:900px;height:132px;border-radius:66px"><div class="sheen" id="sh2"></div><div id="capt" class="abs" style="left:0;top:0;width:900px;height:132px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:52px;text-shadow:0 2px 14px rgba(0,0,0,.4);white-space:nowrap"></div></div>
+ <div class="glass" id="fin" style="left:210px;top:1300px;width:660px;height:150px;border-radius:75px;background:linear-gradient(135deg,rgba(52,211,153,.6),rgba(143,245,201,.28));border-color:rgba(190,255,228,.95)"><div class="sheen" id="sh3"></div><div class="abs" style="left:0;top:0;width:660px;height:150px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:60px;letter-spacing:.05em;text-shadow:0 3px 16px rgba(0,60,40,.5)">AUTO EQUIP &nbsp;ON</div></div>
+</div><div id="flash" class="abs" style="width:1080px;height:1920px;background:#fff;opacity:0;pointer-events:none"></div></div>
+<script>
+const $=id=>document.getElementById(id), cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const eo=u=>1-Math.pow(1-cl(u),3), ei=u=>Math.pow(cl(u),3), eio=u=>{u=cl(u);return u<.5?16*u*u*u*u*u:1-Math.pow(-2*u+2,5)/2}, sp=u=>{u=cl(u);return 1-Math.cos(u*Math.PI*2.2)*Math.exp(-u*5.2)}, bell=u=>{u=cl(u);return Math.pow(Math.sin(Math.PI*u),2)};
+const win=(T,a,b,r=0.3)=>eio((T-a)/r)*eio((b-T)/r);          // smooth 0..1..0 window
+const HELM=(c='#fff')=>`<path d="M14,60 C14,30 36,12 58,12 C80,12 92,30 92,52 L92,66 L60,66 L52,80 L26,80 C18,80 14,72 14,60 Z" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round"/><path d="M52,46 L90,46 L90,64 L60,64 Z" fill="${c}" opacity=".55"/><path d="M26,36 Q40,22 58,22" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" opacity=".6"/>`;
+$('helmA').innerHTML=HELM();
+$('taps').innerHTML=[0,1,2].map(i=>`<div class="tile" id="tp${i}" style="left:${48+i*212}px;top:150px;width:170px;height:170px"><svg width="100" height="100" viewBox="0 0 100 100">${HELM()}</svg><div id="rg${i}" class="abs" style="left:-4px;top:-4px;width:174px;height:174px;border-radius:32px;border:5px solid #ffb37a;opacity:0"></div><div id="lb${i}" class="abs" style="left:0;bottom:-42px;width:170px;text-align:center;font-weight:900;font-size:26px;letter-spacing:.14em;color:#ffb37a">EQUIP</div></div>`).join('');
+$('bike').innerHTML=`<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="70" cy="190" r="46"/><circle cx="262" cy="190" r="46"/><path d="M70,190 L128,120 L214,120 L262,190 M128,120 L160,190 L70,190 M214,120 L198,86 L236,86 M118,104 L150,104"/><path d="M150,104 L168,66 L196,96" opacity=".9"/></g><circle cx="168" cy="44" r="20" fill="#f0c9a0" stroke="#fff" stroke-width="5"/><g id="hd" transform="translate(132,-70) scale(.72)">${HELM('#8ff5c9')}</g>`;
+const CAPS=[[0.12,1.50,'Auto equip <span class="acc">helmet</span>'],[1.52,2.75,'Actually this is <span style="color:#ffd27a">important</span>'],[2.76,4.20,'Kyunki hota kya hai'],[4.22,5.40,'<span style="color:#ffb37a">Baar baar</span> equip karna padta hai'],[5.92,7.30,'Agar tum isse <span class="acc">enable</span> kar doge'],[7.36,8.38,'Jaise <span class="acc">bike</span> pe baithoge'],[8.40,9.00,'<span class="acc">Auto equip</span>']];
+const TAPS=[4.25,4.49,4.83], T_ON=6.59, T_DROP=8.41, END=9.70;
+const load=(el,src)=>new Promise(r=>{ if(el._src===src) return r(); el._src=src; el.onload=()=> (el.decode?el.decode().then(r,r):r()); el.onerror=r; el.src=src });
+const gc=$('grid').getContext('2d'), sc=$('sp').getContext('2d');
+function drawGrid(T,col,al){ gc.clearRect(0,0,1080,1920); if(al<=0.002) return; gc.globalAlpha=al; const bg=gc.createLinearGradient(0,0,0,1920); bg.addColorStop(0,'#050817'); bg.addColorStop(.55,'#0a1030'); bg.addColorStop(1,'#04050f'); gc.fillStyle=bg; gc.fillRect(0,0,1080,1920);
+ const rg=gc.createRadialGradient(620,880,40,620,880,900); rg.addColorStop(0,`rgba(${col},.42)`); rg.addColorStop(.45,`rgba(${col},.10)`); rg.addColorStop(1,'rgba(0,0,0,0)'); gc.fillStyle=rg; gc.fillRect(0,0,1080,1920);
+ const off=(T*38)%90; gc.lineWidth=2; gc.strokeStyle=`rgba(${col},.30)`; gc.shadowColor=`rgba(${col},.9)`; gc.shadowBlur=8; gc.beginPath(); for(let x=-90+off;x<1170;x+=90){gc.moveTo(x,0);gc.lineTo(x,1250)} for(let y=off-90;y<1250;y+=90){gc.moveTo(0,y);gc.lineTo(1080,y)} gc.stroke();
+ gc.strokeStyle=`rgba(${col},.55)`; gc.beginPath(); const hy=1250; for(let i=-14;i<=14;i++){gc.moveTo(540+i*46,hy);gc.lineTo(540+i*520,1920)} for(let k=0;k<12;k++){const z=((k+T*0.9)%12)/12,y=hy+670*z*z; gc.moveTo(0,y);gc.lineTo(1080,y)} gc.stroke(); gc.shadowBlur=0;
+ const hz=gc.createLinearGradient(0,hy-60,0,hy+60); hz.addColorStop(0,'rgba(0,0,0,0)'); hz.addColorStop(.5,`rgba(${col},.5)`); hz.addColorStop(1,'rgba(0,0,0,0)'); gc.fillStyle=hz; gc.fillRect(0,hy-60,1080,120); gc.globalAlpha=1 }
+const mix=(a,b,u)=>a.map((v,i)=>Math.round(v+(b[i]-v)*u));
+function sparks(T){ sc.clearRect(0,0,1080,1920); sc.globalCompositeOperation='lighter'; sc.lineCap='round';
+ [[6.60,874,424,'120,255,200',30,620],[8.68,278,392,'120,255,200',26,520]].forEach(([t0,x,y,col,n,v],bi)=>{ const a=T-t0; if(a<0||a>1.0) return;
+  for(let i=0;i<n;i++){ const r1=Math.abs(Math.sin((i+1)*12.9898+bi*78.233)*43758.5453)%1, r2=Math.abs(Math.sin((i+1)*39.346+bi*11.135)*24634.6345)%1, ang=r1*Math.PI*2, v0=v*(0.35+0.65*r2), k=1-Math.exp(-a*5);
+   const px=x+Math.cos(ang)*v0*k*0.38, py=y+Math.sin(ang)*v0*k*0.38+520*a*a, tx=px-Math.cos(ang)*v0*Math.exp(-a*5)*0.05, ty=py-(Math.sin(ang)*v0*Math.exp(-a*5)*0.05+26*a);
+   const al=Math.pow(cl(1-a/1.0),1.5)*(0.5+0.5*r2); sc.strokeStyle=`rgba(${col},${al})`; sc.shadowColor=`rgba(${col},1)`; sc.shadowBlur=18; sc.lineWidth=3+5*r1; sc.beginPath(); sc.moveTo(tx,ty); sc.lineTo(px,py); sc.stroke(); }
+  const fl=Math.pow(cl(1-a/0.35),2); if(fl>0){ const rg=sc.createRadialGradient(x,y,0,x,y,280); rg.addColorStop(0,`rgba(${col},${0.85*fl})`); rg.addColorStop(1,`rgba(${col},0)`); sc.fillStyle=rg; sc.fillRect(x-280,y-280,560,560) } });
+ sc.globalCompositeOperation='source-over'; sc.shadowBlur=0 }
+function view(e,T,t0,t1){ const u=eio((T-t0)/0.4), x=eio((t1-T)/0.36); e.style.opacity=u*x; e.style.transform=`translateX(${46*(1-u)-46*(1-x)}px)`; e.style.filter=`blur(${8*(1-u*x)}px)`; e.style.display=(T>=t0-0.01&&T<t1)?'':'none' }
+window.seek=async function(T){ const n=Math.min(299,Math.round(T*30)), f=String(n).padStart(5,'0'), cut=`pc2/f${f}.png`;
+ await Promise.all([load($('bg'),`bj/f${f}.jpg`),load($('per'),cut)]);
+ // ---- he moves: small and bottom-right while the problem is explained, back to centre for the fix
+ const small=eio((T-2.55)/0.75)*(1-eio((T-5.15)/0.80)); const ps=1-0.42*small, px=250*small, py=300*small, push=0.035*eio((T-8.3)/1.2);
+ $('pwrap').style.transform=`translate(${px}px,${py}px) scale(${ps+push})`;
+ const cu=eio(small); $('pin').style.clipPath=small>0.002?`circle(${1500-1170*cu}px at 600px 900px)`:'none'; $('bub').style.opacity=eio((small-0.55)/0.45);
+ // ---- camera: always drifting, with eased blur-zooms carrying each change
+ const t1=bell((T-1.45)/0.6), t2=bell((T-2.55)/0.75), t3=bell((T-5.15)/0.80), t4=bell((T-6.50)/0.5), t5=bell((T-7.2)/0.5), t6=bell((T-8.30)/0.5), intro=1-eo(T/0.6);
+ const z=1.015+0.012*Math.sin(T*0.8)+0.07*t1+0.05*t2+0.07*t3+0.04*t4+0.03*t5+0.05*t6+0.12*intro, bl=7*t1+9*t2+9*t3+3*t4+5*t5+4*t6+16*intro;
+ $('world').style.transform=`translate(${-46*t2+46*t3}px,${6*Math.sin(T*0.6)}px) scale(${z})`; $('world').style.filter=bl>0.15?`blur(${bl.toFixed(2)}px)`:'none';
+ // ---- room, grid and light
+ const g1=win(T,1.62,2.72,0.34), g2=win(T,2.86,5.36,0.5)*0.72, g3=win(T,6.56,END+1,0.4), ga=Math.max(g1,g2,g3);
+ const col=g3>0.02?mix([70,150,255],[90,255,190],g3):(g1>g2?[255,180,80]:mix([255,180,80],[90,170,255],cl(g2*2))); drawGrid(T,col.join(','),ga);
+ $('bg').style.filter=`blur(${6+22*small}px) brightness(${0.78-0.30*small}) saturate(.85)`;
+ const glowC=g3>0.05?'90,255,190':(g1>0.05?'255,185,90':'120,190,255'), pulse=0.5*bell((T-T_ON)/0.6)+0.5*bell((T-T_DROP-0.2)/0.6);
+ $('per').style.filter=`drop-shadow(0 0 ${5+3*ga}px rgba(255,255,255,${0.30+0.25*ga})) drop-shadow(0 0 ${18+34*ga+30*pulse}px rgba(${glowC},${0.10+0.75*ga}))`;
+ // ---- colour echoes that ease out and back, and a white light sweep across his body
+ const d=44*(bell((T-2.5)/0.7)+bell((T-5.1)/0.7)+0.7*bell((T-6.5)/0.5)+0.7*bell((T-8.3)/0.5));
+ ['ecC','ecM','hl'].forEach(id=>{ $(id).style.webkitMaskImage=`url(${cut})`; $(id).style.maskImage=`url(${cut})` });
+ $('ecC').style.transform=`translateX(${d}px)`; $('ecM').style.transform=`translateX(${-d}px)`; $('ecC').style.opacity=$('ecM').style.opacity=0;
+ let hx=-1; [[0.35,0.8],[5.55,0.8],[6.62,0.7],[8.45,0.8]].forEach(([a,dur])=>{ const u=(T-a)/dur; if(u>=0&&u<=1) hx=u }); $('hl').style.opacity=hx<0?0:Math.sin(Math.PI*hx)*0.9;
+ if(hx>=0){ const c=-20+140*eio(hx); $('hl').style.background=`linear-gradient(105deg,rgba(255,255,255,0) ${c-16}%,rgba(255,255,255,.95) ${c}%,rgba(255,255,255,0) ${c+16}%)` }
+ $('flash').style.opacity=0.07*Math.pow(Math.sin(T*26),2)*bell((T-2.6)/0.6)+0.22*Math.pow(cl(1-(T-T_ON)/0.4),2)*(T>=T_ON?1:0)+0.20*Math.pow(cl(1-(T-T_DROP)/0.4),2)*(T>=T_DROP?1:0);
+ // ---- the glass card: comes forward and grows while he is small
+ const cin=eio((T-0.22)/0.7); $('card').style.opacity=cin; $('card').style.transform=`translate(0px,${-60*(1-cin)+150*small+4*Math.sin(T*1.5)}px) scale(${0.9+0.1*sp((T-0.22)/0.9)+0.07*small})`; $('sh1').style.left=(-60+230*eio((T-0.4)/1.0))+'%';
+ view($('vA'),T,T<3.5?0.2:5.30,T<3.5?2.92:7.46); view($('vB'),T,2.80,5.46); view($('vC'),T,7.36,END+2);
+ const on=sp((T-T_ON)/0.6)*(T>=T_ON?1:0); $('kn').style.left=(9+88*on)+'px'; $('tg').style.background=T>=T_ON?`linear-gradient(90deg,rgba(52,211,153,${0.35+0.6*cl(on)}),rgba(143,245,201,${0.3+0.55*cl(on)}))`:'rgba(255,255,255,.16)'; $('tg').style.boxShadow=T>=T_ON?`0 0 ${40*cl(on)}px rgba(52,211,153,.7)`:'none'; $('stA').textContent=T>=T_ON?'ON':'OFF'; $('stA').style.color=T>=T_ON?'#8ff5c9':'rgba(255,255,255,.7)';
+ $('card').style.boxShadow=`0 0 ${46*cl((T-T_ON)/0.4)*(0.75+0.25*Math.sin(T*5))}px rgba(52,211,153,${0.55*cl((T-T_ON)/0.4)}),0 34px 90px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.65)`;
+ let k=0; TAPS.forEach((tt,i)=>{ const a=T-tt; if(a>=0) k=i+1; $('tp'+i).style.opacity=0.42+0.58*eo(a/0.2); $('tp'+i).style.transform=`scale(${a>=0?0.9+0.1*sp(a/0.5):1})`; $('rg'+i).style.opacity=a>=0?Math.pow(cl(1-a/0.6),2):0; $('rg'+i).style.transform=`scale(${1+0.24*eo(a/0.6)})`; $('lb'+i).style.opacity=eo(a/0.2) }); $('cnt').textContent=k?'×'+k:''; $('cnt').style.transform=`scale(${1+0.3*Math.pow(cl(1-(T-(TAPS[k-1]||0))/0.3),2)})`;
+ const dd=(T-T_DROP)/0.6, hy=T>=T_DROP?-70+92*sp(dd):-70-6*Math.sin(T*3); $('hd').setAttribute('transform',`translate(132,${hy}) scale(.72)`); const ok=(T-T_DROP-0.35)/0.5; $('okb').style.opacity=eo(ok); $('okb').style.transform=`scale(${0.7+0.3*sp(ok)})`;
+ const im=win(T,2.16,2.84,0.22); $('imp').style.opacity=im; $('imp').style.transform=`translateY(${-30*(1-im)}px) scale(${0.85+0.15*sp((T-2.16)/0.5)})`; $('imp').style.boxShadow=`0 0 ${30+22*Math.sin(T*9)}px rgba(255,180,70,.75),inset 0 2px 0 rgba(255,255,255,.7)`;
+ // ---- caption bar and the closing pill
+ const c=CAPS.find(x=>T>=x[0]&&T<x[1]), cb=eio((T-0.10)/0.6)*eio((9.06-T)/0.3); $('capb').style.opacity=cb; $('capb').style.transform=`translateY(${50*(1-eio((T-0.10)/0.6))}px) scale(${0.94+0.06*cb})`; $('sh2').style.left=(-60+230*eio((T-0.3)/1.0))+'%';
+ $('capt').innerHTML=c?'<span>'+c[2]+'</span>':''; if(c){ const v=eo((T-c[0])/0.26), x=eo((c[1]-T)/0.16); $('capt').style.opacity=v*x; $('capt').style.transform=`translateY(${16*(1-v)}px)`; $('capt').style.filter=`blur(${5*(1-v)}px)` }
+ const fi=eio((T-9.02)/0.5); $('fin').style.opacity=fi; $('fin').style.transform=`translateY(${60*(1-fi)}px) scale(${0.9+0.1*sp((T-9.02)/0.8)})`; $('sh3').style.left=(-60+230*eio((T-9.15)/0.8))+'%';
+ sparks(T);
+};
+window.EVENTS=[[0.05,'swipe'],[0.42,'pop'],[1.50,'swipe'],[2.20,'pop'],[2.58,'swipe'],[4.25,'click'],[4.49,'click'],[4.83,'click'],[5.18,'swipe'],[6.59,'select'],[6.60,'correct'],[7.25,'swipe'],[8.41,'pop'],[8.76,'correct'],[9.04,'impact']];
+</script></body></html>

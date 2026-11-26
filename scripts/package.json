@@ -1,0 +1,9 @@
+{
+  "name": "reelstyle-scripts",
+  "version": "1.0.0",
+  "description": "Render helper for the reelstyle skill",
+  "dependencies": {
+    "puppeteer-core": "^25.19.0"
+  },
+  "private": true
+}
