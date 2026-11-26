@@ -1,6 +1,10 @@
-# reelstyle (working name)
+# reelstyle
 
 A Claude Code skill that edits a face-to-camera clip into a designed, animated vertical video.
+
+![The same clip in four styles: Glass, Flat vector, Big type, Editorial](assets/demo.gif)
+
+*One 10-second clip, edited four ways. Every graphic follows what is being said.*
 
 - **Styles:** Glass, Flat vector, Big type, Editorial.
 - **Flow:** setup -> brief -> creative plan (approved by you) -> build -> self-review.
