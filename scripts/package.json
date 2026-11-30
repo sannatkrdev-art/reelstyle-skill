@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Render helper for the reelstyle skill",
   "dependencies": {
-    "puppeteer-core": "^25.19.0"
+    "puppeteer-core": "^25.19.0",
+    "three": "^0.170.0"
   },
   "private": true
 }

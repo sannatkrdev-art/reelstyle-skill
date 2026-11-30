@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Mont;src:url(fonts/Montserrat-Black.ttf);font-weight:900}
+@font-face{font-family:Mont;src:url(fonts/Montserrat-SemiBold.ttf);font-weight:600}
+html,body{margin:0;overflow:hidden;background:var(--bg)}
+#st{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Mont;background:linear-gradient(180deg,var(--top),var(--bottom))}
+.abs{position:absolute}
+#pool{left:0;top:0;width:1080px;height:1920px;background:radial-gradient(600px 720px at 662px 690px,var(--pool),transparent 72%)}
+#vig{left:0;top:0;width:1080px;height:1920px;background:radial-gradient(900px 1300px at 540px 900px,transparent 55%,var(--vig) 100%)}
+#grain{left:0;top:0;width:1080px;height:1920px;mix-blend-mode:overlay;pointer-events:none}
+.card{overflow:hidden;box-sizing:border-box}
+.card img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}
+#after{left:394px;top:206px;width:536px;height:953px;border-radius:34px;border:2px solid var(--line);box-shadow:0 46px 100px rgba(0,0,0,var(--sh)),0 8px 24px rgba(0,0,0,calc(var(--sh)*.6))}
+#before{left:90px;top:1015px;width:280px;height:498px;border-radius:20px;border:2px solid var(--line);box-shadow:0 28px 60px rgba(0,0,0,var(--sh))}
+.pill{display:inline-flex;align-items:center;gap:12px;padding:10px 24px 11px;border-radius:999px;background:var(--labelBg);color:var(--labelText);font-weight:900;font-size:30px;letter-spacing:.02em;border:1.5px solid var(--line)}
+.dot{width:14px;height:14px;border-radius:50%;background:#CCFF00}
+#lbA{left:394px;top:1176px;width:536px;display:flex;justify-content:flex-end}
+#lbB{left:90px;top:1522px;width:280px;display:flex;justify-content:center}
+#arrow{left:0;top:0;width:1080px;height:1920px;overflow:visible}
+</style><script src="palettes.js"></script><script>window.READY=false</script></head><body>
+<div id="st"><div class="abs" id="pool"></div>
+ <div class="abs card" id="after"><img id="imA"></div><div class="abs" id="lbA"><span class="pill"><span class="dot"></span>After</span></div>
+ <div class="abs card" id="before"><img id="imB"></div><div class="abs" id="lbB"><span class="pill">Before</span></div>
+ <svg class="abs" id="arrow" viewBox="0 0 1080 1920"><g fill="none" stroke="#CCFF00" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <path id="ar1" pathLength="1" stroke-dasharray="1 1" d="M206,992 C160,940 140,846 176,782 C210,722 286,700 374,714"/>
+  <path id="ar2" pathLength="1" stroke-dasharray="1 1" d="M344,684 L378,714 L346,744"/></g></svg>
+ <div class="abs" id="vig"></div><canvas class="abs" id="grain" width="1080" height="1920"></canvas></div>
+<script>
+// Before / after cover: the raw clip small (lower left) pointing to the edited video (large, right and higher). No overlap: 24 px gap.
+// Usage: beforeafter.html?before=<frames dir>&bext=jpg&after=<frames dir>&aext=png&palette=graphite&n=300
+// Frames are f00000.<ext> ... in both folders, played in sync. Render with scripts/render.js, then finish.py with the project's mix.wav.
+const Q=new URLSearchParams(location.search), $=id=>document.getElementById(id), cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), eio=u=>{u=cl(u);return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2};
+const dir=k=>{ const d=decodeURIComponent(Q.get(k)||'').replace(/\/$/,''); return d.startsWith('/')?'file://'+d:d };
+const BD=dir('before'), AD=dir('after'), BE=Q.get('bext')||'jpg', AE=Q.get('aext')||'png', N=+(Q.get('n')||300), PAL=window.PALETTES[Q.get('palette')||'graphite'];
+{ const r=document.documentElement.style, c=PAL.css; Object.entries({bg:c.bg,top:c.top,bottom:c.bottom,pool:c.pool,labelBg:c.labelBg,labelText:c.labelText}).forEach(([k,v])=>r.setProperty('--'+k,v));
+  r.setProperty('--line',PAL.light?'rgba(0,0,0,.14)':'rgba(255,255,255,.20)'); r.setProperty('--sh',PAL.light?'.22':'.60'); r.setProperty('--vig',PAL.light?`rgba(120,105,85,${PAL.vignette})`:`rgba(0,0,0,${PAL.vignette+.25})`) }
+const load=(el,src)=>new Promise(r=>{ if(el._src===src) return r(); el._src=src; el.onload=()=>(el.decode?el.decode().then(r,r):r()); el.onerror=()=>{ console.error('missing '+src); r() }; el.src=src });
+const gc=$('grain').getContext('2d'), gimg=gc.createImageData(1080,1920);
+function grain(seed){ let x=seed*9301+49297; const d=gimg.data, a=Math.round(255*Math.min(1,PAL.grain*3.5)); for(let i=0;i<d.length;i+=4){ x=(x*1103515245+12345)&0x7fffffff; const v=(x>>16)&255; d[i]=d[i+1]=d[i+2]=v; d[i+3]=a } gc.putImageData(gimg,0,0) }
+window.seek=async function(T){ const n=Math.min(N-1,Math.round(T*30)), f=String(n).padStart(5,'0');
+  await Promise.all([load($('imA'),`${AD}/f${f}.${AE}`),load($('imB'),`${BD}/f${f}.${BE}`)]);
+  const u=eio(T/.6); $('ar1').setAttribute('stroke-dashoffset',(1-u).toFixed(4)); $('ar2').setAttribute('stroke-dashoffset',(1-eio((T-.5)/.18)).toFixed(4));   // the arrow draws on over 0.6 s
+  if(!window._g){ grain(7); window._g=1 } };   // one still grain layer: moving grain over the whole frame made the file 3x bigger
+document.fonts.ready.then(()=>{ window.READY=true });
+</script></body></html>

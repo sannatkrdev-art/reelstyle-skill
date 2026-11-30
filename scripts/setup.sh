@@ -14,5 +14,5 @@ echo "installing python packages: faster-whisper opencv-python-headless numpy pi
 "$HERE/.venv/bin/pip" -q install faster-whisper opencv-python-headless numpy pillow || exit 1
 if [ "$(uname)" = "Darwin" ]; then echo "installing macOS mask packages: pyobjc-framework-Vision pyobjc-framework-Quartz"; "$HERE/.venv/bin/pip" -q install pyobjc-framework-Vision pyobjc-framework-Quartz || exit 1
 else echo "NOTE: the built-in person mask uses Apple Vision (macOS only). On this system use the 'editorial' layout (no cut-out) or supply your own mask frames in mask/."; fi
-if [ ! -d "$HERE/scripts/node_modules/puppeteer-core" ]; then echo "installing puppeteer-core"; (cd "$HERE/scripts" && npm init -y >/dev/null 2>&1; npm install --silent puppeteer-core) || exit 1; fi
+if [ ! -d "$HERE/scripts/node_modules/puppeteer-core" ] || [ ! -d "$HERE/scripts/node_modules/three" ]; then echo "installing node packages from scripts/package.json: puppeteer-core three"; (cd "$HERE/scripts" && npm install --silent) || exit 1; fi
 echo "== ready =="

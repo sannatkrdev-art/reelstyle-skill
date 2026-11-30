@@ -1,0 +1,278 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Mont;src:url(fonts/Montserrat-Black.ttf);font-weight:900}
+@font-face{font-family:Mont;src:url(fonts/Montserrat-SemiBold.ttf);font-weight:600}
+:root{--lime:#CCFF00}
+html,body{margin:0;background:var(--bg,#0c0c0e);overflow:hidden}
+#st{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Mont;font-weight:900;color:#fff;background:var(--bg,#0c0c0e)}
+#gl{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#cap{position:absolute;left:90px;top:1372px;width:900px;height:120px;display:flex;align-items:center;justify-content:center}
+#capt{display:inline-block;padding:16px 40px 18px;border-radius:999px;background:var(--pill);border:1.5px solid var(--pillB);color:var(--txt);font-size:62px;line-height:1;letter-spacing:.01em;white-space:nowrap;opacity:0}
+#capt b{color:var(--lime);font-weight:900}
+</style>
+<!-- three.js comes from the skill's own scripts/node_modules (run scripts/setup.sh once) -->
+<script type="importmap">{ "imports": { "three": "../scripts/node_modules/three/build/three.module.js", "three/addons/": "../scripts/node_modules/three/examples/jsm/" } }</script>
+<script>window.READY=false</script><script src="palettes.js"></script>
+</head><body><div id="st"><canvas id="gl" width="1080" height="1920"></canvas><div id="cap"><span id="capt"></span></div></div>
+<script type="module">
+// Depth 3D: (1) the frame becomes a slab in a 3D room, (2) it splits into many clip cards in depth, (3) he steps out of the card
+// into the room: a solid word behind his head. The look of the room comes from palettes.js.
+// Usage: depth3d.html?p=<project dir>   The project holds bj/ (frames), pc2/ (cut-outs), clips/cNN/ (clips.sh) and scene.js (content).
+import * as THREE from 'three';
+import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
+import { Font } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+const Q=new URLSearchParams(location.search), P=decodeURIComponent(Q.get('p')||'.').replace(/\/$/,''), URL_=f=>(P.startsWith('/')?'file://'+P:P)+'/'+f;
+const $=id=>document.getElementById(id), cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), lerp=(a,b,u)=>a+(b-a)*u, rnd=i=>{const x=Math.sin((i+1)*12.9898)*43758.5453;return x-Math.floor(x)};
+const eio=u=>{u=cl(u);return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2}, eo=u=>1-Math.pow(1-cl(u),3), sm=u=>{u=cl(u);return u*u*(3-2*u)};
+const xhr=(url,type)=>new Promise((ok,no)=>{ const r=new XMLHttpRequest(); r.open('GET',url); r.responseType=type; r.onload=()=>ok(r.response); r.onerror=()=>no(new Error('cannot read '+url)); r.send() });
+await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=URL_('scene.js'); s.onload=ok; s.onerror=()=>no(new Error('scene.js not found in '+P)); document.head.appendChild(s) });
+const S=window.SCENE, N=S.frames, LIME=new THREE.Color(0xCCFF00), TS=S.split, TR=S.room;
+// ------------------------------------------------ palette (scene.js `palette:`, or ?palette= to compare)
+const PAL=window.PALETTES[Q.get('palette')||S.palette||'graphite']; if(!PAL) throw new Error('unknown palette');
+const V3=a=>new THREE.Vector3(...a), C3=a=>new THREE.Color(...a);
+{ const r=document.documentElement.style, c=PAL.css; r.setProperty('--bg',c.bg); r.setProperty('--pill',c.pill); r.setProperty('--pillB',c.pillBorder); r.setProperty('--txt',c.text) }
+// ------------------------------------------------ renderer, camera
+const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,preserveDrawingBuffer:true}); renderer.setSize(1080,1920,false); renderer.setPixelRatio(1); renderer.toneMapping=THREE.NoToneMapping;
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(36,1080/1920,0.05,200), TAN=Math.tan(THREE.MathUtils.degToRad(18)); scene.add(cam);
+const FW=1.8, FH=3.2, FLOOR=-1.62;                          // the frame as an object: 1.8 x 3.2 units (9:16), standing on the floor
+const BLUE=PAL===window.PALETTES.blue;
+scene.add(new THREE.AmbientLight(BLUE?0xb8c4ff:0xfff6ee,BLUE?.55:.6)); const key=new THREE.DirectionalLight(0xffffff,2.2); key.position.set(-3,4,6); scene.add(key); const fill=new THREE.DirectionalLight(BLUE?0x6f86ff:0xd8dce8,.8); fill.position.set(4,1,-3); scene.add(fill);
+// ------------------------------------------------ the room: palette gradient + its soft lights (blobs 0-3 always, 4-7 shot 3 only)
+const BL=[...PAL.blobs,...Array(4-PAL.blobs.length).fill([[0,0,-1],[0,0,0],1,0])].slice(0,4).concat([...PAL.shot3,...Array(4-PAL.shot3.length).fill([[0,0,-1],[0,0,0],1,0])].slice(0,4));
+const roomU={uL:{value:0},uTop:{value:C3(PAL.top)},uHor:{value:C3(PAL.hor)},uFl:{value:C3(PAL.fog)},bD:{value:BL.map(b=>V3(b[0]).normalize())},bC:{value:BL.map(b=>C3(b[1]).multiplyScalar(b[3]))},bK:{value:BL.map(b=>b[2])}};
+const room=new THREE.Mesh(new THREE.SphereGeometry(60,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:roomU,vertexShader:`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+ fragmentShader:`uniform float uL; uniform vec3 uTop,uHor,uFl; uniform vec3 bD[8]; uniform vec3 bC[8]; uniform float bK[8]; varying vec3 vD;
+  void main(){ vec3 d=normalize(vD); vec3 c=mix(uHor,uTop,smoothstep(-.05,.65,d.y)); c=mix(c,uFl,smoothstep(0.,-.25,d.y));
+   for(int i=0;i<8;i++){ float w=i<4?1.:uL; c+=bC[i]*pow(max(dot(d,bD[i]),0.),bK[i])*w; }
+   gl_FragColor=vec4(c,1.); }`})); room.renderOrder=-10; scene.add(room);
+const wallU={uG:{value:0},uC:{value:C3(PAL.grid)},uA:{value:PAL.wallA}}; const wall=new THREE.Mesh(new THREE.PlaneGeometry(70,36),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:wallU,vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+ fragmentShader:`uniform float uG,uA; uniform vec3 uC; varying vec3 vW; void main(){ vec2 g=vW.xy/.8; vec2 a=abs(fract(g-.5)-.5)/fwidth(g); float l=1.-min(min(a.x,a.y),1.); float f=exp(-length(vW.xy-vec2(0.,1.))*.07);
+   gl_FragColor=vec4(uC,l*uA*(1.+1.2*uG)*f); }`})); wall.position.set(0,6,-14); wall.renderOrder=-9; scene.add(wall);
+const NSH=12, floorMat=new THREE.ShaderMaterial({uniforms:{uSh:{value:new THREE.Vector4(0,0,1.2,.25)},uShA:{value:1},uShK:{value:PAL.slabShadow},uCam:{value:new THREE.Vector3()},uBase:{value:C3(PAL.floor)},uGridC:{value:C3(PAL.grid)},uGridA:{value:PAL.gridA},uPool:{value:C3(PAL.pool)},uFog:{value:C3(PAL.hor)},
+  uCS:{value:Array.from({length:NSH},()=>new THREE.Vector4())},uCSA:{value:new Array(NSH).fill(0)},bD:roomU.bD,bC:roomU.bC,bK:roomU.bK},vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+ fragmentShader:`uniform vec4 uSh; uniform float uShA,uShK,uGridA; uniform vec3 uCam,uBase,uGridC,uPool,uFog; uniform vec4 uCS[${NSH}]; uniform float uCSA[${NSH}]; uniform vec3 bD[8]; uniform vec3 bC[8]; uniform float bK[8]; varying vec3 vW;
+  void main(){ float dist=length(vW.xz-uCam.xz); vec3 c=uBase; vec2 g=vW.xz/.5; vec2 a=abs(fract(g-.5)-.5)/fwidth(g); float l=1.-min(min(a.x,a.y),1.);
+   c=mix(c,uGridC,l*uGridA*exp(-dist*.075)); c+=uPool*exp(-dot(vW.xz,vW.xz)*.10);
+   vec2 q=(vW.xz-uSh.xy)/uSh.zw; float s=exp(-dot(q,q)*1.6); c*=1.-uShK*s*uShA;            // soft contact shadow under the slab
+   float sh=0.; for(int i=0;i<${NSH};i++){ vec2 r=(vW.xz-uCS[i].xy)/uCS[i].zw; sh+=uCSA[i]*exp(-dot(r,r)*1.4); } c*=1.-min(sh,.6);   // soft shadows of the floating cards
+   vec3 d=normalize(vW-uCam), far=uFog; for(int i=0;i<4;i++) far+=bC[i]*pow(max(dot(d,bD[i]),0.),bK[i]);
+   c=mix(c,far,smoothstep(4.,16.,dist));                                                     // fade into the room, lit by the same soft light, so the horizon has no step
+   gl_FragColor=vec4(c,1.); }`});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),floorMat); floor.rotation.x=-Math.PI/2; floor.position.y=FLOOR; floor.renderOrder=-8; scene.add(floor);
+// ------------------------------------------------ finish on top of the 3D: vignette, then film grain (also dithers the gradients so they do not band)
+const post=new THREE.Mesh(new THREE.PlaneGeometry(2*.1*TAN*1080/1920*1.02,2*.1*TAN*1.02),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{uV:{value:PAL.vignette},uG:{value:PAL.grain},uSeed:{value:0},uLight:{value:PAL.light?1:0}},
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform float uV,uG,uSeed,uLight; varying vec2 vUv;
+   float h(vec2 p){ p=fract(p*vec2(443.897,441.423)+uSeed); p+=dot(p,p.yx+19.19); return fract((p.x+p.y)*p.x); }
+   void main(){ vec2 q=(vUv-.5)*vec2(1.,1.25); float v=smoothstep(.25,.95,length(q))*uV;                      // dark vignette (warm grey on light palettes)
+    float n=h(gl_FragCoord.xy)+h(gl_FragCoord.xy+17.)-1.;                                                   // triangular noise
+    float a=clamp(v+abs(n)*uG,0.,1.); vec3 col=n>0.&&a>0.?mix(vec3(0.),vec3(1.),abs(n)*uG/a):vec3(uLight>.5?.35:0.);
+    gl_FragColor=vec4(col,a); }`})); post.position.z=-.1; post.renderOrder=1000; post.frustumCulled=false; cam.add(post);
+// ------------------------------------------------ textures fed from image files every frame
+const mkTex=img=>{ const t=new THREE.Texture(img); t.colorSpace=THREE.NoColorSpace; t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.anisotropy=4; return t };
+const load=(el,src)=>new Promise(r=>{ if(el._src===src) return r(false); el._src=src; el.onload=()=>(el.decode?el.decode().then(()=>r(true),()=>r(true)):r(true)); el.onerror=()=>{ console.error('missing '+src); r(false) }; el.src=src });
+const imgMain=new Image(), imgMask=new Image(), texMain=mkTex(imgMain), texMask=mkTex(imgMask);
+const NC=11, clipImg=[], clipTex=[]; for(let k=0;k<NC;k++){ clipImg.push(new Image()); clipTex.push(mkTex(clipImg[k])) }
+// ------------------------------------------------ the video plane shader (slab front, every card, and the cut-out of him)
+const VS=`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const FS=`uniform sampler2D mapA,mapB,mask; uniform vec4 rectA,rectB,rad; uniform vec2 size; uniform float uMix,uCut,uDim,uBlur,uOp,uRefl,uBorder,uFade,uSpill,uHasMask,uDepth; uniform vec3 uRib,uFog,uDimC,uBorderC; uniform float uGrade,uProg,uUI,uEdgeK; uniform sampler2D chip;
+ varying vec2 vUv;
+ float sdRB(vec2 p,vec2 b,vec4 r){ r.xy=(p.x>0.)?r.xy:r.zw; r.x=(p.y>0.)?r.x:r.y; vec2 q=abs(p)-b+r.x; return min(max(q.x,q.y),0.)+length(max(q,0.))-r.x; }
+ void main(){
+  vec2 p=(vUv-.5)*size; float d=sdRB(p,size*.5,rad); float aa=fwidth(d)*.9+uBlur*.010; float shape=1.-smoothstep(-aa,aa,d);
+  vec2 ua=rectA.xy+vUv*rectA.zw, ub=rectB.xy+vUv*rectB.zw;
+  vec3 ca=texture2D(mapA,ua,uBlur).rgb, c=ca;
+  float m=1.; if(uHasMask>.5) m=texture2D(mask,ua,.8).a;
+  float mc=smoothstep(.52,.985,m);                                   // cut-out alpha: pulled in ~1-2 px and feathered
+  if(uDim>0.){ vec3 bl=vec3(0.); for(int i=0;i<6;i++){ float an=float(i)*1.0472; bl+=texture2D(mapA,ua+vec2(cos(an)*.012,sin(an)*.007),5.).rgb; } bl/=6.;
+    vec3 bg=mix(bl*.40,uDimC,.45); c=mix(c,mix(bg,c,m),uDim); }
+  if(uMix>0.){ vec3 cb=texture2D(mapB,ub,uBlur).rgb; vec2 v=vUv-.5; cb*=mix(vec3(1.),(.86-.9*dot(v*vec2(1.,.6),v*vec2(1.,.6)))*vec3(.92,.95,1.05),uGrade); c=mix(c,cb,uMix); }
+  float alpha=shape*mix(1.,mc,uCut);
+  if(uCut>0.){                                                     // edge of the cut-out
+    if(uEdgeK>=0.){ float k=smoothstep(.55,1.,m); c=mix(vec3(dot(c,vec3(.3,.59,.11)))*uEdgeK,c,mix(1.,k,uCut)); }   // <0: cut-out sits over its own video, leave colours alone       // no room-coloured fringe on the edge
+    float mb=texture2D(mask,ua,3.5).a; float edge=clamp(mc*(1.-mb)*2.,0.,1.)*uCut; vec2 q=(p-uRib.xy)/vec2(.5,.45); float prox=exp(-dot(q,q))*uRib.z;
+    float zone=1.-smoothstep(-.62,-.50,p.y);                                                          // shoulders and chest only, never hair or face
+    c+=vec3(.80,1.,0.)*edge*prox*zone*uSpill; }
+  float b=smoothstep(-.016,-.006,d)*(1.-smoothstep(-.004,.0,d)); c=mix(c,uBorderC,clamp(b*uBorder*.30,0.,1.));
+  if(uUI>0.){ vec2 hs=size*.5;                                                                       // each card is a Short: progress bar + index chip
+    c*=1.-.30*uUI*(1.-smoothstep(-hs.y,-hs.y+.24,p.y));
+    float by=-hs.y+.06, bx0=-hs.x+.06, bx1=hs.x-.06, fx=mix(bx0,bx1,uProg); float bar=(1.-smoothstep(.006,.010,abs(p.y-by)))*smoothstep(bx0-.004,bx0,p.x)*(1.-smoothstep(bx1,bx1+.004,p.x));
+    c=mix(c,p.x<fx?vec3(.80,1.,0.):vec3(.55,.58,.66),bar*uUI);
+    vec2 cu=(p-vec2(-hs.x+.045,hs.y-.045-.085))/vec2(.17,.085); if(cu.x>0.&&cu.x<1.&&cu.y>0.&&cu.y<1.){ vec4 ch=texture2D(chip,cu); c=mix(c,ch.rgb,ch.a*uUI); } }
+  c=mix(c,uFog,uFade);
+  if(uRefl>0.){ alpha*=uRefl*(1.-smoothstep(0.,.32,vUv.y)); c*=.55; }
+  if(uDepth>.5){ if(alpha<.5) discard; }
+  gl_FragColor=vec4(c,alpha*uOp); }`;
+function vidMat(extra={}){ return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:VS,fragmentShader:FS,uniforms:{mapA:{value:texMain},mapB:{value:texMain},mask:{value:texMask},rectA:{value:new THREE.Vector4(0,0,1,1)},rectB:{value:new THREE.Vector4(0,0,1,1)},rad:{value:new THREE.Vector4()},size:{value:new THREE.Vector2(FW,FH)},
+  uMix:{value:0},uCut:{value:0},uDim:{value:0},uBlur:{value:0},uOp:{value:1},uRefl:{value:0},uBorder:{value:1},uFade:{value:0},uSpill:{value:0},uGrade:{value:1},uProg:{value:0},uUI:{value:0},chip:{value:null},uHasMask:{value:0},uDepth:{value:0},uRib:{value:new THREE.Vector3()},uFog:{value:C3(PAL.fog)},uDimC:{value:C3(PAL.dimRoom)},uBorderC:{value:C3(PAL.border)},uEdgeK:{value:PAL.edgeK}},...extra}) }
+const plane=new THREE.PlaneGeometry(1,1);
+// ------------------------------------------------ cards: 12 tiles of one slab (3 x 4). Tile HERO becomes the live card and later him.
+const COLS=3, ROWS=4, HERO=4, TW=FW/COLS, TH=FH/ROWS, R_SLAB=.15, CW=.64, CH=1.138, HW=.92, HH=1.636;
+// where each other card ends up, in depth around the centre (x, y, z, turn)
+const FAN=[[-1.0,1.95,-1.0,.25],[1.0,2.05,-1.4,-.25],[-1.15,.55,-.5,.35],[1.15,.70,-.4,-.35],[-.95,-.80,-.8,.25],[1.15,-.95,-1.1,-.25],
+           [0,2.75,-3.0,0],[-.55,1.55,-3.2,.3],[.65,2.2,-3.4,-.3],[-.75,-1.15,-2.6,.2],[.85,-1.25,-2.8,-.2]];
+// shot 3: six of the Shorts stay, far behind him, so the space carries on (index into FAN -> position)
+const FAR={0:[-1.7,2.6,-8.0],1:[1.8,3.0,-8.8],3:[2.0,1.0,-7.6],7:[-1.9,.9,-8.4]};
+// each Short has its own framing: tight face, medium, wide (uv rect, square in uv = 9:16 on the card)
+const CT=[.27,.36,.42,.42], CM=[.19,.27,.58,.58], CWD=[.09,.12,.82,.82], CROPS=[CT,CWD,CM,CT,CM,CWD,CT,CM,CWD,CT,CM];
+function chipTex(n){ const c=document.createElement('canvas'); c.width=256; c.height=128; const g=c.getContext('2d'); g.fillStyle='rgba(6,10,26,.82)'; g.beginPath(); g.roundRect(4,8,248,112,56); g.fill();
+  g.fillStyle='#fff'; g.font='900 76px Mont'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(n).padStart(2,'0'),128,68); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.NoColorSpace; t.anisotropy=8; return t }
+await document.fonts.load('900 76px Mont');
+const bodyGeo=(()=>{ const s=new THREE.Shape(), w=CW-.02, h=CH-.02, r=.07, x=-w/2, y=-h/2; s.moveTo(x+r,y); s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r); s.lineTo(x+w,y+h-r); s.quadraticCurveTo(x+w,y+h,x+w-r,y+h); s.lineTo(x+r,y+h); s.quadraticCurveTo(x,y+h,x,y+h-r); s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y);
+  const g=new THREE.ExtrudeGeometry(s,{depth:.05,bevelEnabled:true,bevelThickness:.008,bevelSize:.008,bevelSegments:2,curveSegments:10}); g.translate(0,0,-.05-.008-.003); return g })();
+const cards=[]; for(let k=0;k<12;k++){ const col=k%COLS,row=Math.floor(k/COLS);
+  const mat=vidMat(); mat.uniforms.uHasMask.value=1; const m=new THREE.Mesh(plane,mat); scene.add(m);   // tiles share the frame's mask, so the room stays dimmed
+  const back=new THREE.Mesh(bodyGeo,new THREE.MeshStandardMaterial({color:0x34406a,roughness:.32,metalness:.45,transparent:true})); scene.add(back);     // card body: visible thickness
+  const ci=k<HERO?k:k-1; mat.uniforms.chip.value=chipTex(k==HERO?1:ci+2); const tcx=(col+.5)/COLS, tcy=1-(row+.5)/ROWS, sq=1/COLS;
+  cards.push({m,mat,back,col,row,ci, sq:new THREE.Vector4(cl(tcx-sq/2,0,1-sq),cl(tcy-sq/2,0,1-sq),sq,sq), prog:.12+.55*rnd(k+31),
+    x0:-FW/2+TW*(col+.5), y0:FH/2-TH*(row+.5),                     // place inside the slab
+    tile:new THREE.Vector4(col/COLS,1-(row+1)/ROWS,1/COLS,1/ROWS),
+    rad0:new THREE.Vector4(col==COLS-1&&row==0?R_SLAB:0, col==COLS-1&&row==ROWS-1?R_SLAB:0, col==0&&row==0?R_SLAB:0, col==0&&row==ROWS-1?R_SLAB:0),
+    fan:k==HERO?null:FAN[ci]}) }
+const hero=cards[HERO]; hero.mat.uniforms.uHasMask.value=1;
+const heroDepth=new THREE.Mesh(plane,vidMat({transparent:false,depthWrite:true,colorWrite:false})); heroDepth.material.uniforms.uHasMask.value=1; heroDepth.material.uniforms.uDepth.value=1; scene.add(heroDepth);
+const slab=new THREE.Mesh(plane,vidMat()); slab.material.uniforms.uHasMask.value=1; scene.add(slab);                                              // the whole frame (shot 1)
+const refl=new THREE.Mesh(plane,vidMat({depthTest:false})); refl.material.uniforms.uHasMask.value=1; refl.renderOrder=-1; scene.add(refl);                                              // its floor reflection
+const body=(()=>{ const s=new THREE.Shape(), w=FW-.03, h=FH-.03, r=R_SLAB-.015, x=-w/2, y=-h/2; s.moveTo(x+r,y); s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r); s.lineTo(x+w,y+h-r); s.quadraticCurveTo(x+w,y+h,x+w-r,y+h); s.lineTo(x+r,y+h); s.quadraticCurveTo(x,y+h,x,y+h-r); s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y);
+  const g=new THREE.ExtrudeGeometry(s,{depth:.09,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:4,curveSegments:16}); g.translate(0,0,-.09-.015-.004);
+  return new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x1a2340,roughness:.32,metalness:.55,transparent:true})) })(); scene.add(body);
+// ------------------------------------------------ shot 3: the solid word
+const ttf=await xhr('fonts/Anton-Regular.ttf','arraybuffer').catch(()=>null); let word=null;
+{ const font=new Font(new TTFLoader().parse(ttf)); const g=new TextGeometry(S.word,{font,size:1,depth:.32,curveSegments:10,bevelEnabled:true,bevelThickness:.025,bevelSize:.018,bevelSegments:3}); g.computeBoundingBox(); const bb=g.boundingBox; g.translate(-(bb.max.x+bb.min.x)/2,-(bb.max.y+bb.min.y)/2,-(bb.max.z+bb.min.z)/2);
+  { const P_=g.attributes.position, col=new Float32Array(P_.count*3), y0=-(bb.max.y-bb.min.y)/2, hy=bb.max.y-bb.min.y; for(let i=0;i<P_.count;i++){ const t=cl((P_.getY(i)-y0)/hy), v=.42+.58*Math.pow(t,.8); col.set([v,v,v],i*3) } g.setAttribute('color',new THREE.BufferAttribute(col,3)); }   // darker toward the floor side
+  const WP=S.keepBackground!==false&&!PAL.light?{front:0xD2EC3C,side:0x56601a,emissive:.30,bar:false}:PAL.word; word=new THREE.Mesh(g,[new THREE.MeshStandardMaterial({color:WP.front,emissive:WP.front,emissiveIntensity:WP.emissive*.6,roughness:.5,vertexColors:true}),new THREE.MeshStandardMaterial({color:WP.side,roughness:.35,metalness:.2,vertexColors:true})]);
+  if(WP.bar){ const hy=bb.max.y-bb.min.y, wx=bb.max.x-bb.min.x; const bar=new THREE.Mesh(new THREE.BoxGeometry(wx*.92,hy*.075,.12),new THREE.MeshStandardMaterial({color:0xCCFF00,emissive:0xCCFF00,emissiveIntensity:.25,roughness:.5})); bar.position.set(0,-hy/2-hy*.16,0); word.add(bar); word.userData.bar=bar } word.userData.w=bb.max.x-bb.min.x; word.userData.h=bb.max.y-bb.min.y; scene.add(word) }
+// ------------------------------------------------ shot 3 in his real room: the video stays the back layer, the mask only decides what passes behind him
+const KEEP=S.keepBackground!==false, ZP=.9;                       // ZP: depth of the cut-out layer of him (a copy of the frame, exactly over the video)
+const fg=new THREE.Mesh(plane,vidMat()); { const U=fg.material.uniforms; U.uHasMask.value=1; U.uCut.value=1; U.uBorder.value=0; U.uEdgeK.value=-1 } fg.renderOrder=2; fg.visible=false; scene.add(fg);
+const GVS=`attribute float fade; varying vec3 vN,vV,vW; varying vec2 vUv; varying float vF;
+ void main(){ vUv=uv; vF=fade; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 mv=viewMatrix*w; vV=-mv.xyz; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*mv; }`;
+const GFS=`uniform sampler2D bg; uniform vec4 uScr; uniform float uOp,uUseFade,uSide,uZP,uStripe,uRefr,uEdge; varying vec3 vN,vV,vW; varying vec2 vUv; varying float vF;
+ void main(){ if(uSide>.5&&uSide<1.5&&vW.z>uZP) discard; if(uSide>1.5&&vW.z<uZP) discard;
+  vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(vV); float fr=pow(1.-abs(dot(n,v)),2.);
+  vec2 sp=vec2(gl_FragCoord.x,1920.-gl_FragCoord.y), uv=vec2((sp.x-uScr.x)/(uScr.z-uScr.x),1.-(sp.y-uScr.y)/(uScr.w-uScr.y));
+  float cy=uEdge<.5?(vUv.y-.5)*2.:0.;                                                                            // ribbon: shaded like a thick glass band (rounded cross-section)
+  vec2 ruv=uv+n.xy*vec2(uRefr*.5625,uRefr)-vec2(0.,cy*.045)*(uEdge<.5?1.:0.);                                    // refraction: the room through the glass, flipped and magnified
+  vec3 c=texture2D(bg,ruv).rgb; c=mix(c,c*vec3(.88,1.,.66)+vec3(.04,.06,0.),.32);                                // lime-tinted glass
+  if(uEdge<.5){ c*=.80+.34*(1.-cy*cy)-.10*cy; c+=smoothstep(.07,0.,abs(vUv.y-.80))*.55+smoothstep(.10,0.,abs(vUv.y-.22))*.12; }
+  vec3 L=normalize(vec3(-.55,.55,.6)); c+=pow(max(dot(reflect(-v,n),L),0.),40.)*.75*vec3(1.,.95,.86)+fr*.30;    // warm key highlight + fresnel
+  float d=uEdge<.5?min(vUv.y,1.-vUv.y):min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y)); c=mix(c,vec3(1.,.99,.94),(1.-smoothstep(0.,uEdge<.5?.07:.045,d))*.85);   // thin bright edge
+  if(uStripe>.5){ float st=step(.5,fract((vUv.x*1.6+vUv.y*.9)*3.)); c=mix(c,c*.42,st*.75); }
+  gl_FragColor=vec4(c,uOp*mix(1.,vF,uUseFade)); }`;
+function glassMat(side=0,edge=1){ return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:GVS,fragmentShader:GFS,
+  uniforms:{bg:{value:texMain},uScr:{value:new THREE.Vector4(0,0,1080,1920)},uOp:{value:0},uUseFade:{value:edge?0:1},uSide:{value:side},uZP:{value:ZP},uStripe:{value:0},uRefr:{value:edge?.03:.022},uEdge:{value:edge}}}) }
+// glass ribbon: one belt, drawn twice (the part behind him before his cut-out, the part in front after it) + its soft shadow on him
+const SEG=120, ribGeo=new THREE.BufferGeometry(), shGeo=new THREE.BufferGeometry();
+[ribGeo,shGeo].forEach(g=>{ g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array((SEG+1)*6),3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array((SEG+1)*6),3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array((SEG+1)*4),2)); g.setAttribute('fade',new THREE.Float32BufferAttribute(new Float32Array((SEG+1)*2),1));
+  const idx=[]; for(let i=0;i<SEG;i++){ const a=i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2) } g.setIndex(idx) });
+const ribBack=new THREE.Mesh(ribGeo,glassMat(1,0)), ribFront=new THREE.Mesh(ribGeo,glassMat(2,0)); ribBack.renderOrder=1; ribFront.renderOrder=3; [ribBack,ribFront].forEach(m=>{ m.frustumCulled=false; m.visible=false; scene.add(m) });
+const ribShadow=new THREE.Mesh(shGeo,new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,uniforms:{mask:{value:texMask},uScr:{value:new THREE.Vector4(0,0,1080,1920)},uOp:{value:0}},
+  vertexShader:`attribute float fade; varying vec2 vUv; varying float vF; void main(){ vUv=uv; vF=fade; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform sampler2D mask; uniform vec4 uScr; uniform float uOp; varying vec2 vUv; varying float vF;
+   void main(){ vec2 sp=vec2(gl_FragCoord.x,1920.-gl_FragCoord.y), uv=vec2((sp.x-uScr.x)/(uScr.z-uScr.x),1.-(sp.y-uScr.y)/(uScr.w-uScr.y)); float m=texture2D(mask,uv,1.5).a;
+    gl_FragColor=vec4(vec3(.05,.03,.02),.36*uOp*vF*m*smoothstep(0.,.5,vUv.y)*smoothstep(1.,.5,vUv.y)); }`})); ribShadow.renderOrder=2.5; ribShadow.frustumCulled=false; ribShadow.visible=false; scene.add(ribShadow);
+// glass clapperboard (plain original shape: board + hinged striped stick)
+const clap=new THREE.Group(), clapBoard=new THREE.Mesh(new THREE.BoxGeometry(.38,.27,.03),glassMat(0,1)), stickG=new THREE.BoxGeometry(.38,.06,.03); stickG.translate(.19,.03,0);
+const clapStick=new THREE.Mesh(stickG,glassMat(0,1)); clapStick.material.uniforms.uStripe.value=1; const hinge=new THREE.Group(); hinge.position.set(-.19,.142,0); hinge.add(clapStick); clap.add(clapBoard,hinge);
+[clapBoard,clapStick].forEach(m=>m.renderOrder=4); clap.visible=false; scene.add(clap);
+// the word's soft contact shadow on his wall (a blurred dark copy, offset down-right)
+const wsh=(()=>{ const c=document.createElement('canvas'), g=c.getContext('2d'); g.font='400 300px Anton'; const m=g.measureText(S.word).width; c.width=Math.ceil(m+240); c.height=560;
+  g.font='400 300px Anton'; g.filter='blur(16px)'; g.fillStyle='rgba(20,12,6,1)'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(S.word,c.width/2,c.height/2+8);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.NoColorSpace; const me=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:0}));
+  me.userData.ratio=c.width/m; me.userData.aspect=c.height/c.width; me.renderOrder=.7; me.visible=false; scene.add(me); return me })();
+if(KEEP){ key.color.set(0xffe4c4); key.position.set(-4,3,5); key.intensity=2.0; fill.color.set(0xd9d2c8); fill.intensity=.5 }
+hero.m.renderOrder=.5;
+// ------------------------------------------------ camera path: a smooth spline through keys (time, dist, yaw, pitch, tx, ty, tz)
+const D0=(FH/2)/(TAN*1.045), D3=(FH/2)/(TAN*1.13);
+const CK=[[0,D0,0,0,0,0,0],[.35,D0-.04,0,0,0,0,0],[2.0,6.9,.30,.07,0,-.12,0],[3.55,8.7,.46,.11,0,-.12,0],[4.7,8.4,.10,.05,0,.45,-.8],[6.2,7.9,-.14,.03,0,.45,-.6],
+          [7.25,D3+.15,-.02,0,0,0,0],[10.4,D3-.34,.02,.012,.04,.02,0]];
+function camAt(T){ let i=0; while(i<CK.length-2&&T>CK[i+1][0]) i++; const a=CK[i],b=CK[i+1],h=b[0]-a[0],u=cl((T-a[0])/h); const pv=CK[Math.max(0,i-1)],nx=CK[Math.min(CK.length-1,i+2)];
+  const v=k=>{ const m0=i==0?0:(b[k]-pv[k])/(b[0]-pv[0])*h, m1=i+2>=CK.length?0:(nx[k]-a[k])/(nx[0]-a[0])*h, u2=u*u,u3=u2*u; return (2*u3-3*u2+1)*a[k]+(u3-2*u2+u)*m0+(-2*u3+3*u2)*b[k]+(u3-u2)*m1 };
+  const d=v(1),yw=v(2),pt=v(3),t=new THREE.Vector3(v(4),v(5),v(6)); cam.position.set(t.x+d*Math.sin(yw)*Math.cos(pt),t.y+d*Math.sin(pt),t.z+d*Math.cos(yw)*Math.cos(pt)); cam.lookAt(t) }
+// ------------------------------------------------ captions
+const CAPS=S.caps.map((c,i)=>[c[0],i+1<S.caps.length?S.caps[i+1][0]:S.seconds+1,c[1].replace(/\*(.+?)\*/g,'<b>$1</b>')]);
+function caption(T){ const c=CAPS.find(x=>T>=x[0]&&T<x[1]), e=$('capt'); if(!c||!c[2]){ e.style.opacity=0; return } if(e._h!==c[2]){ e.innerHTML=c[2]; e._h=c[2] }
+  const v=eo((T-c[0])/.12), x=c[1]-T<.06&&c[1]<S.seconds?eo((c[1]-T)/.06):1; e.style.opacity=v*x; e.style.transform=`translateY(${12*(1-v)}px) scale(${.96+.04*v})` }
+window.EVENTS=S.events;
+// ------------------------------------------------ seek
+const V=new THREE.Vector3();
+function screenBox(obj,bb){ let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9; for(let i=0;i<8;i++){ V.set(i&1?bb.max.x:bb.min.x,i&2?bb.max.y:bb.min.y,i&4?bb.max.z:bb.min.z).applyMatrix4(obj.matrixWorld).project(cam);
+  const x=(V.x+1)/2*1080, y=(1-V.y)/2*1920; minX=Math.min(minX,x); maxX=Math.max(maxX,x); minY=Math.min(minY,y); maxY=Math.max(maxY,y) } return {minX,maxX,minY,maxY} }
+const UNIT=new THREE.Box3(new THREE.Vector3(-.5,-.5,0),new THREE.Vector3(.5,.5,0)), RT=new THREE.Vector3(), UPV=new THREE.Vector3();
+function keepIn(m,amt){ if(amt<=0) return; m.updateMatrixWorld(); const b=screenBox(m,UNIT); const L=40,Rr=1040,Tp=60,Bt=1860;
+  const dx=(b.minX<L?L-b.minX:0)-(b.maxX>Rr?b.maxX-Rr:0), dy=(b.minY<Tp?Tp-b.minY:0)-(b.maxY>Bt?b.maxY-Bt:0); if(!dx&&!dy) return;
+  const D=-V.copy(m.position).applyMatrix4(cam.matrixWorldInverse).z, ppu=960/(D*TAN); RT.setFromMatrixColumn(cam.matrixWorld,0); UPV.setFromMatrixColumn(cam.matrixWorld,1);
+  m.position.addScaledVector(RT,dx/ppu*amt).addScaledVector(UPV,-dy/ppu*amt) }
+window.seek=async function(T){ const n=Math.min(N-1,Math.round(T*30)), f=String(n).padStart(5,'0');
+ const inFan=T>TS-.2, cf=Math.min(209,Math.max(0,Math.round((T-TS+.6)*30)));
+ const jobs=[load(imgMain,URL_(`bj/f${f}.jpg`)).then(c=>c&&(texMain.needsUpdate=true)),load(imgMask,URL_(`pc2/f${f}.png`)).then(c=>c&&(texMask.needsUpdate=true))];
+ if(inFan) clipImg.forEach((im,k)=>jobs.push(load(im,URL_(`clips/c${String(k).padStart(2,'0')}/f${String(cf).padStart(5,'0')}.jpg`)).then(c=>c&&(clipTex[k].needsUpdate=true))));
+ await Promise.all(jobs);
+ camAt(T); cam.updateMatrixWorld(); floorMat.uniforms.uCam.value.copy(cam.position);
+ const split=eio((T-TS)/.85), cut=eio((T-(TR+.35))/.6), grow=eio((T-TR)/.85), out=eio((T-(TR-.1))/.8), dim=KEEP?0:1;
+ // ---- shot 1: the slab (one plane) standing on the floor, with its body, reflection and shadow
+ const s1=T<TS+.02; slab.visible=s1; refl.visible=T<TS+.9; body.visible=T<TS+.9;
+ const SU=slab.material.uniforms; slab.scale.set(FW,FH,1); slab.position.set(0,0,0); SU.size.value.set(FW,FH); SU.rad.value.setScalar(R_SLAB); SU.uDim.value=dim; SU.uBorder.value=eo((T-.5)/.8);
+ const RU=refl.material.uniforms; refl.scale.set(FW,-FH,1); refl.position.set(0,2*FLOOR-0,0); RU.size.value.set(FW,FH); RU.rad.value.setScalar(R_SLAB); RU.uDim.value=dim; RU.uRefl.value=.24*(1-split); RU.uBorder.value=0; refl.visible=RU.uRefl.value>.002;   // uRefl=0 means 'not a reflection' in the shader, so hide it instead
+ body.material.opacity=1-eo((T-TS)/.35); body.scale.set(1,1,1-.8*eo((T-TS)/.35)); floorMat.uniforms.uShA.value=1-split; floorMat.uniforms.uSh.value.set(0,-.05,1.15,.30);
+ // ---- shot 2: tiles fly out as pieces of the frame, land, then each turns into its own Short (card by card, 2 frames apart)
+ const TSW=TS+1.08, far=eio((T-(TR-.1))/1.3); roomU.uL.value=cut; wallU.uG.value=cut;
+ cards.forEach((c,k)=>{ const U=c.mat.uniforms, isH=k==HERO, stay=!KEEP&&!isH&&FAR[c.ci]!==undefined; const vis=T>=TS&&(isH||stay||out<.999); c.m.visible=vis; c.back.visible=vis;
+  if(!vis){ return }
+  const fu=(T-TS-.05-(isH?0:(10-c.ci)*2/30))/.85, st=eio(fu);         // flight, staggered 2 frames per card
+  const bob=.05*Math.sin(T*1.3+k*1.7), sway=.06*Math.sin(T*.9+k);
+  let x,y,z,w,h,ry=0,rx=0,rz=0;
+  if(isH){ const px=lerp(c.x0,0,st), py=lerp(c.y0,.45,st), pz=lerp(0,.35,st);
+    x=lerp(px,0,grow); y=lerp(py+.02*Math.sin(T*1.1),0,grow); z=lerp(pz,0,grow); const k3=1.04; w=lerp(lerp(TW,HW,st),FW*k3,grow); h=lerp(lerp(TH,HH,st),FH*k3,grow); ry=.05*Math.sin(T*.8)*(1-grow)*st;
+    U.rectA.value.set(lerp(c.tile.x,0,st),lerp(c.tile.y,0,st),lerp(c.tile.z,1,st),lerp(c.tile.w,1,st)); U.uMix.value=0; U.uDim.value=dim; U.uCut.value=KEEP?0:cut;
+    const r=lerp(0,.08,st)*(1-grow); U.rad.value.set(lerp(c.rad0.x,r,st),lerp(c.rad0.y,r,st),lerp(c.rad0.z,r,st),lerp(c.rad0.w,r,st));
+    U.uBorder.value=1.8*st*(1-grow)*(KEEP?1-cut:1); U.uBlur.value=0; U.uFade.value=0; U.uUI.value=st*(1-eio((T-TR)/.4)); U.uProg.value=cl(c.prog+(T-TS)*.05);
+    c.back.material.opacity=st*(1-eio((T-TR)/.35)); c.back.visible=c.back.material.opacity>.01 }
+  else { const F=c.fan, fl=stay?0:out*(1+rnd(k+9)), G=stay?FAR[c.ci]:null;
+    x=lerp(c.x0,F[0],st)*(1+.9*fl)+sway*.3*st; y=lerp(c.y0,F[1],st)+bob*st+fl*(F[1]-.2)*.6; z=lerp(0,F[2],st)-fl*2.2; ry=F[3]*st+.08*Math.sin(T*.7+k)*st; rx=.05*Math.sin(T*.6+k*2)*st; rz=.03*Math.sin(T*.5+k)*st;
+    if(stay){ x=lerp(x,G[0]+.12*Math.sin(T*.35+k),far); y=lerp(y,G[1]+.08*Math.sin(T*.4+k*2),far); z=lerp(z,G[2],far); ry*=1-.5*far }
+    const fs=stay?1-.28*far:1; w=lerp(TW,CW,st)*fs; h=lerp(TH,CH,st)*fs; const sw=sm((fu-.7)/.3);                                    // its own clip fades in over the last 30% of the flight, so it lands as a Short
+    U.rectA.value.set(lerp(c.tile.x,c.sq.x,st),lerp(c.tile.y,c.sq.y,st),lerp(c.tile.z,c.sq.z,st),lerp(c.tile.w,c.sq.w,st)); U.mapB.value=clipTex[c.ci]; U.rectB.value.fromArray(CROPS[c.ci]); U.uMix.value=sw; U.uDim.value=dim;
+    const r=.08; U.rad.value.set(lerp(c.rad0.x,r,st),lerp(c.rad0.y,r,st),lerp(c.rad0.z,r,st),lerp(c.rad0.w,r,st)); U.uBorder.value=1.8*st; U.uUI.value=sw*(1-.65*far*(stay?1:0)); U.uProg.value=cl(c.prog+(T-TSW)*.05);
+    U.uOp.value=stay?1-.40*far:1-out; c.back.material.opacity=st*(stay?1:1-out) }
+  c.m.position.set(x,y,z); c.m.rotation.set(rx,ry,rz); c.m.scale.set(w,h,1); U.size.value.set(w,h);
+  if(!isH&&(out<.02||stay)) keepIn(c.m,sm(st*1.6));               // every Short stays fully inside the frame
+  c.back.position.copy(c.m.position); c.back.rotation.copy(c.m.rotation); c.back.scale.set(w/CW,h/CH,1) });
+ // soft shadows of the cards on the floor
+ { const A=floorMat.uniforms.uCSA.value, Cs=floorMat.uniforms.uCS.value; cards.forEach((c,k)=>{ A[k]=0; if(!c.m.visible||!PAL.cardShadow) return; const p=c.m.position, w=c.m.scale.x, h=c.m.scale.y, ht=Math.max(0,p.y-h/2-FLOOR);
+   Cs[k].set(p.x,p.z,w*.55+ht*.14,.16+ht*.10); A[k]=PAL.cardShadow*c.mat.uniforms.uOp.value*eio((T-TS)/.6)*(k==HERO?1-grow:1)/(1+ht*.35) }) }
+ // depth-of-field feel: blur grows with distance from the hero card (in view space)
+ const hv=V.copy(hero.m.position).applyMatrix4(cam.matrixWorldInverse).z; cards.forEach((c,k)=>{ if(k==HERO||!c.m.visible) return; const dz=Math.abs(V.copy(c.m.position).applyMatrix4(cam.matrixWorldInverse).z-hv); const st=eio((T-TS-.1)/.8);
+  c.mat.uniforms.uBlur.value=cl(dz*1.25,0,3.6)*st; c.mat.uniforms.uFade.value=(cl((dz-.4)*.10,0,.24)+.55*far)*st; c.back.material.color.setScalar(1).lerp(new THREE.Color(.25,.30,.45),far) });
+ { const H=hero.m; heroDepth.visible=H.visible&&T>=TS; heroDepth.position.copy(H.position); heroDepth.rotation.copy(H.rotation); heroDepth.scale.copy(H.scale); const A=hero.mat.uniforms,B=heroDepth.material.uniforms; ['rectA','rad','size'].forEach(q=>B[q].value.copy(A[q].value)); B.uCut.value=A.uCut.value; }
+ // ---- shot 3 (kept room): his cut-out copy sits at depth ZP exactly over the video (scaled from the camera, so no edge gap); things between are behind him
+ const sb=screenBox(hero.m,UNIT), scr=[sb.minX,sb.minY,sb.maxX,sb.maxY];
+ fg.visible=KEEP&&cut>0; if(fg.visible){ const H=hero.m, kz=1-ZP/(cam.position.z-H.position.z); fg.position.copy(cam.position).lerp(H.position,kz); fg.position.z=ZP; fg.rotation.copy(H.rotation); fg.scale.copy(H.scale).multiplyScalar(kz); fg.scale.z=1;
+   const A=hero.mat.uniforms,B=fg.material.uniforms; B.size.value.copy(A.size.value); B.rad.value.setScalar(0); B.rectA.value.set(0,0,1,1); B.uDim.value=0; B.uOp.value=cut }
+ post.material.uniforms.uV.value=PAL.vignette*(1-(KEEP?.8:0)*cut);
+ // glass ribbon: one orbit, from behind his head, across the front of his body, back behind him
+ const [r0,r1]=S.ribbon||[-9,-8], ru=(T-r0)/(r1-r0), rop=sm(ru*6)*sm((1-ru)*6); const ron=KEEP&&ru>0&&ru<1&&rop>.002; ribBack.visible=ribFront.visible=ron; ribShadow.visible=ron;
+ if(ron){ const uu=eio(ru)*.8+ru*.2, th=Math.PI+2*Math.PI*uu, TL=2.4, RX=.50, RZ=.55, CY=-.22, DY=.20, HW=.085;
+  const P_=ribGeo.attributes.position.array, Nn=ribGeo.attributes.normal.array, U_=ribGeo.attributes.uv.array, F_=ribGeo.attributes.fade.array, SP=shGeo.attributes.position.array, SU_=shGeo.attributes.uv.array, SF=shGeo.attributes.fade.array;
+  for(let i=0;i<=SEG;i++){ const s=i/SEG, a=th-TL*(1-s), x=RX*Math.sin(a), z=ZP+RZ*Math.cos(a), y=CY-DY*Math.cos(a), nx=Math.sin(a), nz=Math.cos(a), fv=sm(s*4.)*sm((1.-s)*22.);
+   P_.set([x,y+HW,z, x,y-HW,z],i*6); Nn.set([nx,0,nz, nx,0,nz],i*6); U_.set([s,1,s,0],i*4); F_.set([fv,fv],i*2);
+   const fw=fv*cl((z-ZP)/.15); SP.set([x+.03,y+HW-.06,ZP+.005, x+.03,y-HW-.06,ZP+.005],i*6); SU_.set([s,1,s,0],i*4); SF.set([fw,fw],i*2) }
+  [ribGeo,shGeo].forEach(g=>{ ['position','normal','uv','fade'].forEach(k=>g.attributes[k]&&(g.attributes[k].needsUpdate=true)) });
+  [ribBack,ribFront].forEach(m=>{ m.material.uniforms.uOp.value=rop*.97; m.material.uniforms.uScr.value.fromArray(scr) }); ribShadow.material.uniforms.uOp.value=rop; ribShadow.material.uniforms.uScr.value.fromArray(scr) }
+ // glass clapperboard beside his head on "director": floats in, snaps shut, tilts once, leaves before the word rises
+ { const C=S.clap; const cu=C?(T-C[0])/(C[1]-C[0]):-1; clap.visible=KEEP&&cu>0&&cu<1;
+  if(clap.visible){ const inn=eio(cu/.35), outv=eio((cu-.72)/.28), zc=1.35, dz=cam.position.z-zc, ppu=960/(dz*TAN);
+   const sx=830-40*(1-inn)+30*outv, sy=478-60*outv; V.set(sx/540-1,1-sy/960,.5).unproject(cam).sub(cam.position).normalize(); const tt=(zc-cam.position.z)/V.z; clap.position.copy(cam.position).addScaledVector(V,tt);
+   clap.scale.setScalar((190/.38)/ppu*(.85+.15*inn)); const snap=sm((T-(C[2]-.06))/.08); hinge.rotation.z=.55*(1-snap)*inn; clap.rotation.set(.12*Math.sin(T*1.4),-.35+.25*inn+.10*Math.sin(T*.9),-.10*Math.sin(Math.PI*cl((T-C[2])/.35)));
+   const op=inn*(1-outv); [clapBoard,clapStick].forEach(m=>{ m.material.uniforms.uOp.value=op*.95; m.material.uniforms.uScr.value.fromArray(scr) }) } }
+ if(word){ const z=KEEP?.35:-1.15, place=(wu,sc)=>{ const dz=cam.position.z-z, hh=dz*TAN; word.scale.setScalar(sc*(.9+.1*wu)); word.position.set(.02*Math.sin(T*.7),cam.position.y+hh*(1-2*370/1920)-(1-wu)*.55,z); word.rotation.set(-.55*(1-wu)+.03*Math.sin(T*.9),-.20+.06*Math.sin(T*.6),0); word.updateMatrixWorld() };
+  const dz=cam.position.z-z, hh=dz*TAN; let sc=Math.min(.80*2*hh*(1080/1920)/word.userData.w,(235/960)*hh/word.userData.h);
+  for(let it=0;it<3;it++){ place(1,sc); const b=screenBox(word,word.geometry.boundingBox); const f=Math.min(1,(930-540)/Math.max(1,b.maxX-540),(540-90)/Math.max(1,540-b.minX)); sc*=f<1?f*.985:1; if(b.minY<200) sc*=.97 }   // whole word inside x 90-930, below y 200
+  const wu=eio((T-(S.wordAt-.22))/.55); word.visible=wu>.001; place(wu,sc); word.material.forEach(m=>{ m.transparent=wu<.999; m.opacity=cl(wu*2.2) }); if(word.userData.bar){ const bm=word.userData.bar.material; bm.transparent=wu<.999; bm.opacity=cl(wu*2.2); word.userData.bar.scale.x=Math.max(.001,eo((T-S.wordAt-.1)/.4)) }
+  wsh.visible=KEEP&&word.visible; if(wsh.visible){ const r=(cam.position.z-.02)/(cam.position.z-z), w=word.userData.w*word.scale.x*wsh.userData.ratio*r; wsh.scale.set(w,w*wsh.userData.aspect,1);
+   wsh.position.set(cam.position.x+(word.position.x-cam.position.x)*r+.05, cam.position.y+(word.position.y-cam.position.y)*r-.07, .02); wsh.material.opacity=.34*cl(wu*1.6) } }
+ caption(T);
+ renderer.render(scene,cam);
+};
+window.READY=true;
+</script></body></html>

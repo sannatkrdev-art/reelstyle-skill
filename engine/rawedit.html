@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Mont;src:url(fonts/Montserrat-Black.ttf);font-weight:900}
+@font-face{font-family:Anton;src:url(fonts/Anton-Regular.ttf)}
+html,body{margin:0;overflow:hidden;background:#0c0c0e}
+#st{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Mont;background:linear-gradient(180deg,#0c0c0e,#1b1b20)}
+.abs{position:absolute}
+#pool{left:0;top:0;width:1080px;height:1920px;background:radial-gradient(700px 900px at 600px 820px,rgba(255,240,220,.10),transparent 72%)}
+#vig{left:0;top:0;width:1080px;height:1920px;background:radial-gradient(900px 1300px at 540px 900px,transparent 55%,rgba(0,0,0,.7) 100%)}
+.card{overflow:hidden;box-sizing:border-box}
+.card img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}
+#after{left:262px;top:236px;width:700px;height:1244px;border-radius:40px;border:2px solid rgba(255,255,255,.22);box-shadow:0 50px 110px rgba(0,0,0,.65),0 8px 24px rgba(0,0,0,.4)}
+#before{left:34px;top:1040px;width:250px;height:444px;border-radius:22px;border:3px solid rgba(255,255,255,.55);box-shadow:0 28px 60px rgba(0,0,0,.7)}
+.pill{position:absolute;display:inline-flex;align-items:center;gap:10px;padding:8px 20px 9px;border-radius:999px;background:rgba(12,12,15,.86);color:#fff;font-weight:900;font-size:27px;letter-spacing:.03em;border:1.5px solid rgba(255,255,255,.2)}
+.dot{width:13px;height:13px;border-radius:50%;background:#CCFF00}
+#ttl{left:0;top:112px;width:1080px;text-align:center;font-family:Anton;font-size:84px;letter-spacing:.03em;color:#fff;line-height:1}
+#ttl b{color:#CCFF00;font-weight:400}
+#arrow{left:0;top:0;width:1080px;height:1920px;overflow:visible}
+</style><script>window.READY=false</script></head><body>
+<div id="st"><div class="abs" id="pool"></div><div class="abs" id="ttl">✦ EDITED BY <b>CLAUDE</b></div>
+ <div class="abs card" id="after"><img id="imA"><span class="pill" style="right:20px;top:20px"><span class="dot"></span>EDITED</span></div>
+ <div class="abs card" id="before"><img id="imB"><span class="pill" style="left:12px;top:12px;font-size:23px;padding:6px 16px 7px">RAW</span></div>
+ <svg class="abs" id="arrow" viewBox="0 0 1080 1920"><g fill="none" stroke="#CCFF00" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <path id="ar1" pathLength="1" stroke-dasharray="1 1" d="M150,1026 C84,960 70,850 118,790 C150,750 196,738 246,746"/>
+  <path id="ar2" pathLength="1" stroke-dasharray="1 1" d="M216,716 L250,746 L218,776"/></g></svg>
+ <div class="abs" id="vig"></div></div>
+<script>
+// Raw to edited: the raw clip small (lower left), an arrow, and the edited video large, under an "EDITED BY" title. Everything sits inside the Reels safe area.
+// Usage: rawedit.html?before=<frames dir>&bext=jpg&after=<frames dir>&aext=jpg&n=<frames>   (both folders hold f00000.<ext> ..., played in sync)
+const Q=new URLSearchParams(location.search), $=id=>document.getElementById(id), cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), eio=u=>{u=cl(u);return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2};
+const dir=k=>{ const d=decodeURIComponent(Q.get(k)||'').replace(/\/$/,''); return d.startsWith('/')?'file://'+d:d };
+const BD=dir('before'), AD=dir('after'), BE=Q.get('bext')||'jpg', AE=Q.get('aext')||'jpg', N=+(Q.get('n')||300);
+const load=(el,src)=>new Promise(r=>{ if(el._src===src) return r(); el._src=src; el.onload=()=>(el.decode?el.decode().then(r,r):r()); el.onerror=()=>{ console.error('missing '+src); r() }; el.src=src });
+window.seek=async function(T){ const n=Math.min(N-1,Math.round(T*30)), f=String(n).padStart(5,'0');
+  await Promise.all([load($('imA'),`${AD}/f${f}.${AE}`),load($('imB'),`${BD}/f${f}.${BE}`)]);
+  $('ar1').setAttribute('stroke-dashoffset',(1-eio((T-.2)/.6)).toFixed(4)); $('ar2').setAttribute('stroke-dashoffset',(1-eio((T-.7)/.18)).toFixed(4));
+  const b=eio(T/.5); $('before').style.transform=`scale(${.8+.2*b})`; $('before').style.opacity=b; $('ttl').style.opacity=eio(T/.4); $('ttl').style.transform=`translateY(${-30*(1-eio(T/.4))}px)` };
+document.fonts.ready.then(()=>{ window.READY=true });
+</script></body></html>

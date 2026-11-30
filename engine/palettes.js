@@ -1,0 +1,33 @@
+// Background palettes for depth3d.html and beforeafter.html. Pick one with `palette:` in scene.js (or ?palette= on the URL).
+// Colours are 0..1 sRGB. Premium = few colours, one soft light pool, grain and a vignette; lime #CCFF00 stays the only accent.
+window.PALETTES={
+  graphite:{ name:'Graphite studio', light:false,
+    top:[.047,.047,.055], hor:[.106,.106,.125], floor:[.070,.070,.079], fog:[.100,.100,.117],
+    blobs:[[[0,.10,-1],[1.0,.93,.84],3.2,.11],[[-.4,.5,-1],[1,.95,.9],6,.025]], shot3:[],
+    grid:[1,1,1], gridA:.022, wallA:.020, pool:[.09,.085,.08], dimRoom:[.075,.074,.08], edgeK:.62,
+    border:[1,1,1], refl:.20, cardShadow:.30, slabShadow:.72, grain:.05, vignette:.50,
+    word:{front:0xCCFF00,side:0x3a4800,emissive:.32,bar:false},
+    css:{bg:'#0c0c0e',pill:'rgba(18,18,21,.80)',pillBorder:'rgba(255,255,255,.10)',text:'#fff',accent:'#CCFF00',pool:'rgba(255,240,220,.10)',top:'#0c0c0e',bottom:'#1b1b20',labelBg:'rgba(255,255,255,.08)',labelText:'#f2f2f2'} },
+  emerald:{ name:'Emerald night', light:false,
+    top:[.020,.063,.051], hor:[.059,.165,.137], floor:[.034,.092,.076], fog:[.055,.150,.125],
+    blobs:[[[0,.10,-1],[.80,1.0,.90],3.2,.10],[[.5,.45,-1],[.7,1,.85],6,.02]], shot3:[],
+    grid:[1,1,1], gridA:.028, wallA:.024, pool:[.05,.09,.075], dimRoom:[.035,.085,.07], edgeK:.62,
+    border:[1,1,1], refl:.20, cardShadow:.30, slabShadow:.72, grain:.05, vignette:.48,
+    word:{front:0xCCFF00,side:0x3a4800,emissive:.32,bar:false},
+    css:{bg:'#05100d',pill:'rgba(5,18,14,.80)',pillBorder:'rgba(255,255,255,.10)',text:'#fff',accent:'#CCFF00',pool:'rgba(200,255,225,.09)',top:'#05100d',bottom:'#0f2a23',labelBg:'rgba(255,255,255,.08)',labelText:'#eef6f2'} },
+  cream:{ name:'Cream editorial', light:true,
+    top:[.957,.937,.906], hor:[.906,.875,.824], floor:[.925,.895,.85], fog:[.92,.89,.845],
+    blobs:[[[0,.10,-1],[1,1,1],3.0,.05]], shot3:[],
+    grid:[0,0,0], gridA:.018, wallA:.0, pool:[.03,.03,.03], dimRoom:[.20,.185,.17], edgeK:1.0,
+    border:[.10,.10,.10], refl:.10, cardShadow:.42, slabShadow:.55, grain:.035, vignette:.16,
+    word:{front:0x151517,side:0x050506,emissive:0,bar:true},
+    css:{bg:'#f4efe7',pill:'rgba(20,20,22,.90)',pillBorder:'rgba(0,0,0,.0)',text:'#fff',accent:'#CCFF00',pool:'rgba(255,255,255,.35)',top:'#f4efe7',bottom:'#e7dfd2',labelBg:'rgba(20,20,22,.88)',labelText:'#fff'} },
+  blue:{ name:'Blue (v2)', light:false,
+    top:[.020,.032,.085], hor:[.045,.075,.175], floor:[.032,.050,.120], fog:[.045,.075,.175],
+    blobs:[[[-.55,.42,-1],[.10,.16,.38],40,.55],[[.7,.2,-1],[.20,.12,.42],60,.35],[[.25,-.05,-1],[.45,.55,.05],90,.10]],
+    shot3:[[[-.62,.48,-1],[.10,.17,.42],9,.30],[[.66,.26,-1],[.22,.12,.46],11,.24],[[.08,-.18,-1],[.05,.20,.30],14,.18]],
+    grid:[.16,.22,.48], gridA:.42, wallA:.10, pool:[.035,.055,.13], dimRoom:[.040,.065,.160], edgeK:.6,
+    border:[1,1,1], refl:.24, cardShadow:0, slabShadow:.72, grain:0, vignette:0,
+    word:{front:0xCCFF00,side:0x3a4800,emissive:.32,bar:false},
+    css:{bg:'#060a1a',pill:'rgba(6,10,26,.74)',pillBorder:'rgba(255,255,255,.14)',text:'#fff',accent:'#CCFF00',pool:'rgba(90,120,255,.10)',top:'#050817',bottom:'#0b1433',labelBg:'rgba(255,255,255,.08)',labelText:'#fff'} }
+};

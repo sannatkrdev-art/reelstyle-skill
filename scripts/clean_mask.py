@@ -12,6 +12,11 @@ for i in range(N):
             if st[k,cv2.CC_STAT_AREA]>=0.06*st[big,cv2.CC_STAT_AREA]: keep|=(lab==k)
         keep=cv2.dilate(keep.astype(np.uint8),np.ones((5,5),np.uint8))>0     # keep the soft edge of the kept parts
         a=np.where(keep,a,0).astype(np.uint8)
+    # fill holes: background that does not reach the top or the sides is a gap in the cut-out (body continues below the frame)
+    nb,lb,sb,_=cv2.connectedComponentsWithStats((a<128).astype(np.uint8),4); H,W=a.shape
+    for k in range(1,nb):
+        x,y,w,h=sb[k,0],sb[k,1],sb[k,2],sb[k,3]
+        if y>0 and x>0 and x+w<W: a[lb==k]=255
     A.append(a.astype(np.float32))
 k7=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7))
 for i in range(N):
