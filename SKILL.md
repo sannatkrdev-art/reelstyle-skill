@@ -63,6 +63,15 @@ Go through `references/review-checklist.md` on the finished file. `finish.py` gi
 
 Then report, in this order: where the file is; what you checked and how; what is in it, beat by beat; what is still weak. Never say "done" for something you did not look at. Say plainly what you did not check (for example, you cannot listen).
 
+## Safe area (Reels and Shorts)
+Measured on a posted Reel: the app does not show the whole 1080x1920 frame.
+- Tall phones crop about 50 px off the left and right.
+- The top 240 px sits under the status bar and the back button.
+- The bottom 420 px sits under the caption, user name and music line.
+- The like, comment and share buttons cover x > 920 from y 1000 down.
+
+So keep every word, card, label, face and picture-in-picture inside **x 90-930, y 250-1480**. Backgrounds and the speaker's own full-frame video may run to the edge; anything a viewer must read may not. `engine/rawedit.html` already sits inside this box. Check it on the review sheet before delivery: if a title, caption or small card touches the edge of that box, move it.
+
 ## Hard rules
 - Use only: the user's own footage; the graphics this skill draws; the bundled fonts; and music, sounds and pictures the user supplies and says they may use.
 - Never download or fetch a photo, logo, video, music or sound yourself. If a beat needs a picture of a person, a brand or a show, ask the user to supply one they have the right to use; until then use the stand-in card or a text label.

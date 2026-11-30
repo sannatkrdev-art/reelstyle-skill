@@ -6,7 +6,7 @@
 
 ## Look at `review.jpg` and 8 close-up stills
 - [ ] **Mask:** no stray pieces, no background-coloured fringe, no straight cut where a limb leaves the camera frame, outline even.
-- [ ] **Readable:** every caption and card is legible at phone size and inside the safe area (x 90-990, y 200-1620). Nothing sits on the speaker's face.
+- [ ] **Readable:** every caption and card is legible at phone size and inside the safe area (x 90-930, y 250-1480; see Safe area in SKILL.md). Nothing sits on the speaker's face.
 - [ ] **No text twice:** a caption never repeats what a card already says.
 - [ ] **Logic:** every graphic shows what is being said at that moment. Check each row of the plan.
 - [ ] **Timing:** switches, counts and reveals land on the spoken word (within 3 frames).

@@ -14,7 +14,7 @@ The project folder needs:
 - **z (depth):** `0.9` is the speaker's cut-out layer. Below 0.9 is behind the speaker (on the wall, hidden by their body). Above 0.9 is in front of them. 0 is the video itself. Up to about 1.6 works; nearer things look bigger when the camera moves.
 - **World units** (camera, orbit, ribbon, pet `w`): the video slab is 1.8 wide and 3.2 tall, centred on 0,0. +x is right, +y is up.
 - **Angles:** radians (0.5 is about 30 degrees).
-- Keep text and cards inside the safe area (x 90-990, y 200-1620).
+- Keep text and cards inside the safe area (x 90-930, y 250-1480; see Safe area in SKILL.md).
 
 ## Top level
 | Field | Meaning | Example |
