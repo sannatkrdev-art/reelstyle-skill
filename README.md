@@ -37,3 +37,7 @@ ffmpeg, Node 18+, Python 3.10-3.12, Google Chrome. `scripts/setup.sh` checks the
 - No music, sound files or pictures are included. Simple sounds are generated; bring your own licensed music, sounds and pictures.
 - Depth 3D and Reel 3D need three.js (installed by `setup.sh`) and the macOS cut-out. Reel 3D has been used on one real 30-second reel so far.
 - Tested by its author on one Mac only.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The bundled fonts keep their own open licences in `engine/fonts/licences/`.
